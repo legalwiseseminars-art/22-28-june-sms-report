@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Legalwise SMS Dashboard - 22-25 June 2026 (EOFY Week 2)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #222635; --border: #2e3347;
+    --text: #e8eaf0; --muted: #7b82a0;
+    --teal: #0fb8a0; --blue: #3b82f6; --orange: #f97316; --red: #ef4444;
+    --green: #22c55e; --yellow: #eab308; --purple: #a855f7;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:24px; }
+
+  .header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:28px; padding-bottom:20px; border-bottom:1px solid var(--border); }
+  .header-left h1 { font-size:22px; font-weight:700; letter-spacing:-0.4px; }
+  .header-left p { font-size:13px; color:var(--muted); margin-top:4px; font-family:'DM Mono',monospace; }
+  .badge { background:rgba(249,115,22,0.15); color:var(--orange); border:1px solid var(--orange); padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; }
+
+  .section-title { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; margin-top:22px; }
+
+  .kpi-grid-8 { display:grid; grid-template-columns:repeat(8,1fr); gap:10px; margin-bottom:6px; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; position:relative; overflow:hidden; transition:border-color 0.2s; }
+  .kpi:hover { border-color:var(--teal); }
+  .kpi::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--accent,var(--teal)); }
+  .kpi-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px; font-weight:600; margin-bottom:6px; }
+  .kpi-value { font-size:20px; font-weight:700; font-family:'DM Mono',monospace; line-height:1; }
+  .kpi-sub { font-size:10px; color:var(--muted); margin-top:5px; }
+  .kpi-sub.up { color:var(--green); } .kpi-sub.down { color:var(--red); } .kpi-sub.warn { color:var(--orange); }
+
+  .charts-main { display:grid; grid-template-columns:2fr 1fr; gap:14px; margin-bottom:14px; }
+  .charts-row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:14px; }
+  .charts-row2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:18px; }
+  .card-title { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:14px; }
+  .card canvas { max-height:200px; }
+
+  .legend { margin-top:12px; }
+  .legend-item { display:flex; align-items:center; gap:8px; margin-bottom:7px; font-size:12px; }
+  .legend-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+  .legend-name { color:var(--text); flex:1; }
+  .legend-val { color:var(--muted); font-family:'DM Mono',monospace; font-size:11px; }
+
+  .table-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:14px; }
+  .table-header-bar { padding:14px 18px 10px; border-bottom:1px solid var(--border); font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px; }
+  .table-footnote { padding:10px 18px; font-size:11px; color:var(--muted); border-top:1px solid var(--border); font-family:'DM Mono',monospace; }
+  table { width:100%; border-collapse:collapse; }
+  th { padding:9px 14px; font-size:10px; color:var(--muted); text-align:left; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; background:var(--surface2); border-bottom:1px solid var(--border); }
+  td { padding:9px 14px; font-size:12px; color:var(--text); border-bottom:1px solid var(--border); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:var(--surface2); }
+  td.mono { font-family:'DM Mono',monospace; }
+
+  .pill { display:inline-block; padding:2px 7px; border-radius:20px; font-size:10px; font-weight:700; }
+  .pill-high { background:rgba(239,68,68,0.15); color:var(--red); }
+  .pill-med  { background:rgba(249,115,22,0.15); color:var(--orange); }
+  .pill-low  { background:rgba(34,197,94,0.15); color:var(--green); }
+  .pill-blue { background:rgba(59,130,246,0.15); color:var(--blue); }
+  .pill-gen  { background:rgba(123,130,160,0.18); color:var(--muted); }
+
+  .insights { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:14px; }
+  .insight { background:var(--surface2); border-left:3px solid var(--accent,var(--teal)); border-radius:0 8px 8px 0; padding:12px 14px; font-size:12px; line-height:1.5; }
+  .insight strong { color:var(--teal); }
+
+  footer { text-align:center; font-size:11px; color:var(--muted); margin-top:20px; padding-top:14px; border-top:1px solid var(--border); font-family:'DM Mono',monospace; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Legalwise EOFY 2026 — SMS Analytics Dashboard (Week 2)</h1>
+    <p>22 Jun 2026 - 25 Jun 2026 &nbsp;·&nbsp; 12 broadcasts &nbsp;·&nbsp; conversions tracked to 28 Jun &nbsp;·&nbsp; 30% off, ends 30 June &nbsp;·&nbsp; Sinch MessageMedia</p>
+  </div>
+  <span class="badge">EOFY · JUN 22-25</span>
+</div>
+
+<!-- KPIs -->
+<div class="section-title">Overall Performance</div>
+<div class="kpi-grid-8">
+  <div class="kpi" style="--accent:#0fb8a0"><div class="kpi-label">Sent (Outbound)</div><div class="kpi-value">21,358</div><div class="kpi-sub">12 broadcasts</div></div>
+  <div class="kpi" style="--accent:#22c55e"><div class="kpi-label">Delivered</div><div class="kpi-value">19,689</div><div class="kpi-sub up">92.2% rate</div></div>
+  <div class="kpi" style="--accent:#ef4444"><div class="kpi-label">Undelivered</div><div class="kpi-value">1,582</div><div class="kpi-sub down">7.4% failure</div></div>
+  <div class="kpi" style="--accent:#f97316"><div class="kpi-label">Opt-outs</div><div class="kpi-value">316</div><div class="kpi-sub up">1.5% opt-out rate</div></div>
+  <div class="kpi" style="--accent:#3b82f6"><div class="kpi-label">Link Clicks</div><div class="kpi-value">120</div><div class="kpi-sub">0.61% CTR (vs del.)</div></div>
+  <div class="kpi" style="--accent:#eab308"><div class="kpi-label">Responses</div><div class="kpi-value">4</div><div class="kpi-sub">Inbound replies</div></div>
+  <div class="kpi" style="--accent:#a855f7"><div class="kpi-label">Registrations</div><div class="kpi-value">56</div><div class="kpi-sub up">SMS attributed</div></div>
+  <div class="kpi" style="--accent:#22c55e"><div class="kpi-label">SMS Revenue</div><div class="kpi-value">$11,570</div><div class="kpi-sub up">$206.61 avg order</div></div>
+</div>
+
+<!-- DELIVERY CHARTS -->
+<div class="section-title">Delivery Performance</div>
+<div class="charts-main">
+  <div class="card">
+    <div class="card-title">Delivered vs Undelivered by Day</div>
+    <canvas id="deliveryChart"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Delivery Outcome Split</div>
+    <canvas id="donutChart" style="max-height:170px"></canvas>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div><span class="legend-name">Delivered</span><span class="legend-val">19,689 (92.2%)</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div><span class="legend-name">Undelivered</span><span class="legend-val">1,582 (7.4%)</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#374151"></div><span class="legend-name">Opt-outs</span><span class="legend-val">316 (1.5%)</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="charts-row3">
+  <div class="card">
+    <div class="card-title">Daily Delivery Rate %</div>
+    <canvas id="rateChart"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Daily Outbound Volume</div>
+    <canvas id="volumeChart"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Outbound vs Opt-outs Trend</div>
+    <canvas id="trendChart"></canvas>
+  </div>
+</div>
+
+<!-- GROUP PERFORMANCE -->
+<div class="section-title">Performance by Send Type</div>
+<div class="charts-row2">
+  <div class="card">
+    <div class="card-title">Delivered by Group (General · Targeted)</div>
+    <canvas id="groupChart"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Click Rate % by Group</div>
+    <canvas id="ctrChart"></canvas>
+  </div>
+</div>
+
+<!-- GENERAL VS TARGETED SPLIT -->
+<div class="section-title">General vs Targeted — Share Split</div>
+<div class="charts-row3">
+  <div class="card">
+    <div class="card-title">Sent — General vs Targeted</div>
+    <canvas id="sentSplitChart" style="max-height:180px"></canvas>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#7b82a0"></div><span class="legend-name">General (8 sends)</span><span class="legend-val">12,556 (59%)</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div><span class="legend-name">Targeted (4 sends)</span><span class="legend-val">8,802 (41%)</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Clicks — General vs Targeted</div>
+    <canvas id="clickSplitChart" style="max-height:180px"></canvas>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#7b82a0"></div><span class="legend-name">General</span><span class="legend-val">35 (29%)</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div><span class="legend-name">Targeted</span><span class="legend-val">85 (71%)</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Revenue — General vs Targeted</div>
+    <canvas id="revSplitChart" style="max-height:180px"></canvas>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#7b82a0"></div><span class="legend-name">General</span><span class="legend-val">$2,942 (25%)</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div><span class="legend-name">Targeted</span><span class="legend-val">$8,629 (75%)</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- CAMPAIGN TABLE -->
+<div class="section-title">Campaign List (12 Broadcasts)</div>
+<div class="table-card">
+  <div class="table-header-bar">All EOFY SMS broadcasts — 22-25 June 2026</div>
+  <table>
+    <thead><tr><th>Campaign</th><th>Date</th><th>Group</th><th>Sent</th><th>Delivered</th><th>Del. Rate</th><th>Clicks</th><th>CTR</th><th>Opt-outs</th><th>Revenue</th></tr></thead>
+    <tbody>
+      <tr><td>Succession AU (Wills &amp; Estates)</td><td class="mono">22 Jun</td><td><span class="pill pill-blue">Targeted</span></td><td class="mono">4,127</td><td class="mono">3,895</td><td><span class="pill pill-low">94.4%</span></td><td class="mono">38</td><td><span class="pill pill-med">0.98%</span></td><td class="mono">38</td><td class="mono"><strong>$3,858.00</strong></td></tr>
+      <tr><td>Education AU (Psychosocial)</td><td class="mono">22 Jun</td><td><span class="pill pill-blue">Targeted</span></td><td class="mono">1,202</td><td class="mono">1,106</td><td><span class="pill pill-med">92.0%</span></td><td class="mono">15</td><td><span class="pill pill-low">1.36%</span></td><td class="mono">44</td><td class="mono">$560.00</td></tr>
+      <tr><td>Trade Mark AU</td><td class="mono">23 Jun</td><td><span class="pill pill-blue">Targeted</span></td><td class="mono">727</td><td class="mono">692</td><td><span class="pill pill-low">95.2%</span></td><td class="mono">11</td><td><span class="pill pill-low">1.59%</span></td><td class="mono">3</td><td class="mono">$2,453.50</td></tr>
+      <tr><td>Personal Injury AU</td><td class="mono">24 Jun</td><td><span class="pill pill-blue">Targeted</span></td><td class="mono">2,746</td><td class="mono">2,519</td><td><span class="pill pill-med">91.7%</span></td><td class="mono">21</td><td><span class="pill pill-med">0.83%</span></td><td class="mono">39</td><td class="mono">$1,757.00</td></tr>
+      <tr><td>General NSW</td><td class="mono">25 Jun</td><td><span class="pill pill-gen">General</span></td><td class="mono">4,755</td><td class="mono">4,329</td><td><span class="pill pill-med">91.0%</span></td><td class="mono">5</td><td><span class="pill pill-high">0.12%</span></td><td class="mono">71</td><td class="mono" style="color:var(--muted)">—</td></tr>
+      <tr><td>General VIC</td><td class="mono">25 Jun</td><td><span class="pill pill-gen">General</span></td><td class="mono">3,305</td><td class="mono">3,020</td><td><span class="pill pill-med">91.4%</span></td><td class="mono">12</td><td><span class="pill pill-high">0.40%</span></td><td class="mono">39</td><td class="mono" style="color:var(--muted)">—</td></tr>
+      <tr><td>General QLD</td><td class="mono">25 Jun</td><td><span class="pill pill-gen">General</span></td><td class="mono">2,194</td><td class="mono">1,989</td><td><span class="pill pill-med">90.7%</span></td><td class="mono">5</td><td><span class="pill pill-high">0.25%</span></td><td class="mono">39</td><td class="mono" style="color:var(--muted)">—</td></tr>
+      <tr><td>General WA</td><td class="mono">25 Jun</td><td><span class="pill pill-gen">General</span></td><td class="mono">1,152</td><td class="mono">1,064</td><td><span class="pill pill-low">92.4%</span></td><td class="mono">6</td><td><span class="pill pill-med">0.56%</span></td><td class="mono">21</td><td class="mono" style="color:var(--muted)">—</td></tr>
+      <tr><td>General SA</td><td class="mono">25 Jun</td><td><span class="pill pill-gen">General</span></td><td class="mono">650</td><td class="mono">619</td><td><span class="pill pill-low">95.2%</span></td><td class="mono">6</td><td><span class="pill pill-med">0.97%</span></td><td class="mono">11</td><td class="mono" style="color:var(--muted)">—</td></tr>
+      <tr><td>General ACT</td><td class="mono">25 Jun</td><td><span class="pill pill-gen">General</span></td><td class="mono">329</td><td class="mono">301</td><td><span class="pill pill-med">91.5%</span></td><td class="mono">0</td><td><span class="pill pill-high">0.00%</span></td><td class="mono">7</td><td class="mono" style="color:var(--muted)">—</td></tr>
+      <tr><td>General TAS</td><td class="mono">25 Jun</td><td><span class="pill pill-gen">General</span></td><td class="mono">105</td><td class="mono">99</td><td><span class="pill pill-low">94.3%</span></td><td class="mono">0</td><td><span class="pill pill-high">0.00%</span></td><td class="mono">0</td><td class="mono" style="color:var(--muted)">—</td></tr>
+      <tr><td>General NT</td><td class="mono">25 Jun</td><td><span class="pill pill-gen">General</span></td><td class="mono">66</td><td class="mono">56</td><td><span class="pill pill-high">84.8%</span></td><td class="mono">1</td><td><span class="pill pill-low">1.79%</span></td><td class="mono">4</td><td class="mono" style="color:var(--muted)">—</td></tr>
+    </tbody>
+  </table>
+  <div class="table-footnote">Revenue split uses the Sinch CAMPAIGN tag (SMS GENERAL vs SMS TARGETS). The General campaign drove $2,941.86 / 9 registrations — 6 program seats plus 3 Personal Subscriptions at $700.62 — shown in the General vs Targeted split rather than split by state. Targeted send revenue is attributed by tracked link.</div>
+</div>
+
+<!-- REVENUE & REGISTRATIONS -->
+<div class="section-title">Revenue &amp; Registrations</div>
+<div class="charts-row2">
+  <div class="card">
+    <div class="card-title">CTR % by Campaign (sorted)</div>
+    <canvas id="ctrCampaignChart" style="max-height:280px"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Revenue by Campaign</div>
+    <canvas id="campaignRevChart" style="max-height:280px"></canvas>
+  </div>
+</div>
+
+<div class="charts-row3">
+  <div class="card">
+    <div class="card-title">Registrations by Campaign</div>
+    <canvas id="campaignRegChart"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Revenue &amp; Registrations by Day</div>
+    <canvas id="revDayChart"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Revenue by Practice Area</div>
+    <canvas id="practiceChart"></canvas>
+  </div>
+</div>
+
+<!-- TOP SEMINARS -->
+<div class="section-title">Top Converting Seminars</div>
+<div class="charts-row2">
+  <div class="card">
+    <div class="card-title">Top Seminars by Revenue</div>
+    <canvas id="seminarChart" style="max-height:240px"></canvas>
+  </div>
+  <div class="table-card" style="margin-bottom:0">
+    <div class="table-header-bar">Top EOFY seminars — 22-28 June 2026</div>
+    <table>
+      <thead><tr><th>Seminar</th><th>Practice Area</th><th>Regs</th><th>Revenue</th></tr></thead>
+      <tbody>
+        <tr><td>Wills &amp; Estates Essentials (Junior Lawyers)</td><td><span class="pill pill-low">Succession</span></td><td class="mono">9</td><td class="mono"><strong>$2,646.00</strong></td></tr>
+        <tr><td>Personal Subscription (annual)</td><td><span class="pill pill-gen">General</span></td><td class="mono">3</td><td class="mono"><strong>$2,101.86</strong></td></tr>
+        <tr><td>Personal Injury Conference</td><td><span class="pill pill-med">Personal Injury</span></td><td class="mono">1</td><td class="mono">$556.50</td></tr>
+        <tr><td>Workplace Law Conference</td><td><span class="pill pill-med">Personal Injury</span></td><td class="mono">1</td><td class="mono">$556.50</td></tr>
+        <tr><td>Conveyancing Fundamentals</td><td><span class="pill pill-low">Succession</span></td><td class="mono">1</td><td class="mono">$505.00</td></tr>
+        <tr><td>Trade Mark Litigation Intensive</td><td><span class="pill pill-blue">Trade Mark</span></td><td class="mono">1</td><td class="mono">$353.50</td></tr>
+        <tr><td>Advertising &amp; Marketing: ACCC Enforcement</td><td><span class="pill pill-med">Personal Injury</span></td><td class="mono">1</td><td class="mono">$294.00</td></tr>
+        <tr><td>Intellectual Property Symposium</td><td><span class="pill pill-blue">Trade Mark</span></td><td class="mono">1</td><td class="mono">$294.00</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- INSIGHTS -->
+<div class="section-title">Key Insights</div>
+<div class="insights">
+  <div class="insight" style="--accent:#22c55e"><strong>Delivery up again.</strong> 92.2% delivered across the week vs 90.2% last week, with opt-out rate down to 1.5% from 1.9%. List cleaning before each send keeps paying off.</div>
+  <div class="insight" style="--accent:#a855f7"><strong>Wills &amp; Estates is the EOFY hero.</strong> The Succession send drove $3,858 from 16 regs — including 9 seats on Wills &amp; Estates Essentials alone ($2,646), the top single seminar of the week.</div>
+  <div class="insight" style="--accent:#7b82a0"><strong>General pulled real weight too.</strong> The General campaign drove $2,941.86 from 9 regs — the second-biggest revenue line — led by 3 Personal Subscriptions at $700.62 each ($2,102). High-value buyers came through the broad blast.</div>
+  <div class="insight" style="--accent:#3b82f6"><strong>Trade Mark was the cleanest, sharpest send.</strong> 95.2% delivered and the highest CTR of the week at 1.59% — 19 regs and $2,454 off just 727 sent. Best yield per recipient.</div>
+  <div class="insight" style="--accent:#f97316"><strong>Targeted still leads, but it's closer.</strong> Targeted sends were 41% of volume and 75% of revenue ($8,629); General took 25% ($2,942) on the strength of those subscription sales.</div>
+  <div class="insight" style="--accent:#eab308"><strong>Revenue edged past last week.</strong> 56 regs and $11,570 vs 42 regs / $11,412 last week — avg order $206.61, lifted by the late subscription purchases on 25 Jun.</div>
+  <div class="insight" style="--accent:#ef4444"><strong>Watch NT.</strong> General NT delivered only 84.8% — the weakest of the week on a tiny 66-send list. Worth re-cleaning before the next broadcast.</div>
+</div>
+
+<footer>Legalwise Seminars &nbsp;·&nbsp; EOFY SMS Analytics Dashboard (Week 2) &nbsp;·&nbsp; 22-25 June 2026 &nbsp;·&nbsp; Sinch MessageMedia &nbsp;·&nbsp; 12 broadcasts &nbsp;·&nbsp; 53 registrations &nbsp;·&nbsp; $9,468.50</footer>
+
+<script>
+const gc='rgba(255,255,255,0.05)', lc='#7b82a0';
+Chart.defaults.color=lc; Chart.defaults.font.family='DM Sans';
+
+// Delivered vs Undelivered by day
+new Chart(document.getElementById('deliveryChart'),{
+  type:'bar',
+  data:{
+    labels:['Mon 22','Tue 23','Wed 24','Thu 25'],
+    datasets:[
+      {label:'Delivered',data:[5001,692,2519,11477],backgroundColor:'#22c55e',borderRadius:3,stack:'a'},
+      {label:'Undelivered',data:[306,34,213,1029],backgroundColor:'#ef4444',borderRadius:3,stack:'a'}
+    ]
+  },
+  options:{responsive:true,plugins:{legend:{labels:{font:{size:10},boxWidth:10}}},scales:{x:{grid:{color:gc},ticks:{font:{size:9}},stacked:true},y:{grid:{color:gc},ticks:{font:{size:9}},stacked:true}}}
+});
+
+// Donut
+new Chart(document.getElementById('donutChart'),{
+  type:'doughnut',
+  data:{labels:['Delivered','Undelivered','Opt-outs'],datasets:[{data:[19689,1582,316],backgroundColor:['#22c55e','#f97316','#374151'],borderWidth:0}]},
+  options:{responsive:true,cutout:'70%',plugins:{legend:{display:false}}}
+});
+
+// Daily delivery rate
+new Chart(document.getElementById('rateChart'),{
+  type:'bar',
+  data:{labels:['22 Jun','23 Jun','24 Jun','25 Jun'],datasets:[{data:[93.8,95.2,91.7,91.4],backgroundColor:['#22c55e','#22c55e','#f97316','#f97316'],borderRadius:4}]},
+  options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{font:{size:9}}},y:{grid:{color:gc},ticks:{callback:v=>v+'%',font:{size:9}},min:85,max:97}}}
+});
+
+// Daily volume
+new Chart(document.getElementById('volumeChart'),{
+  type:'line',
+  data:{
+    labels:['Mon 22','Tue 23','Wed 24','Thu 25'],
+    datasets:[{label:'Outbound',data:[5329,727,2746,12556],borderColor:'#0fb8a0',backgroundColor:'rgba(15,184,160,0.07)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#0fb8a0',borderWidth:2}]
+  },
+  options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{maxRotation:45,font:{size:9}}},y:{grid:{color:gc},ticks:{font:{size:9}}}}}
+});
+
+// Trend
+new Chart(document.getElementById('trendChart'),{
+  type:'line',
+  data:{
+    labels:['Mon 22','Tue 23','Wed 24','Thu 25'],
+    datasets:[
+      {label:'Outbound',data:[5329,727,2746,12556],borderColor:'#0fb8a0',backgroundColor:'transparent',tension:0.3,pointRadius:3,borderWidth:2,yAxisID:'y'},
+      {label:'Opt-outs',data:[82,3,39,192],borderColor:'#f97316',backgroundColor:'transparent',tension:0.3,pointRadius:3,borderWidth:2,borderDash:[4,4],yAxisID:'y1'}
+    ]
+  },
+  options:{responsive:true,plugins:{legend:{labels:{font:{size:9},boxWidth:10}}},scales:{x:{grid:{color:gc},ticks:{font:{size:9}}},y:{position:'left',grid:{color:gc},ticks:{font:{size:9}}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{font:{size:9}}}}}
+});
+
+// Delivered by group
+new Chart(document.getElementById('groupChart'),{
+  type:'bar',
+  data:{
+    labels:['General\n(8 sends)','Targeted\n(4 sends)'],
+    datasets:[{label:'Delivered',data:[11477,8212],backgroundColor:['#7b82a0','#3b82f6'],borderRadius:4}]
+  },
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.raw.toLocaleString()+' delivered'}}},scales:{x:{grid:{color:gc},ticks:{font:{size:9}}},y:{grid:{color:gc},ticks:{callback:v=>v.toLocaleString(),font:{size:9}}}}}
+});
+
+// CTR by group
+new Chart(document.getElementById('ctrChart'),{
+  type:'bar',
+  data:{
+    labels:['General','Targeted'],
+    datasets:[{label:'Click Rate %',data:[0.30,1.04],backgroundColor:['#7b82a0','#3b82f6'],borderRadius:4}]
+  },
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.raw+'% CTR'}}},scales:{x:{grid:{color:gc},ticks:{font:{size:9}}},y:{grid:{color:gc},ticks:{callback:v=>v+'%',font:{size:9}},min:0,max:1.2}}}
+});
+
+// General vs Targeted — Sent split (pie)
+new Chart(document.getElementById('sentSplitChart'),{  type:'pie',
+  data:{labels:['General','Targeted'],datasets:[{data:[12556,8802],backgroundColor:['#7b82a0','#3b82f6'],borderColor:'#1a1d27',borderWidth:2}]},
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+ctx.raw.toLocaleString()+' sent'}}}}
+});
+
+// General vs Targeted — Clicks split (pie)
+new Chart(document.getElementById('clickSplitChart'),{
+  type:'pie',
+  data:{labels:['General','Targeted'],datasets:[{data:[35,85],backgroundColor:['#7b82a0','#3b82f6'],borderColor:'#1a1d27',borderWidth:2}]},
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+ctx.raw+' clicks'}}}}
+});
+
+// General vs Targeted — Revenue split (pie)
+new Chart(document.getElementById('revSplitChart'),{
+  type:'pie',
+  data:{labels:['General','Targeted'],datasets:[{data:[2941.86,8628.5],backgroundColor:['#7b82a0','#3b82f6'],borderColor:'#1a1d27',borderWidth:2}]},
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.label+': $'+ctx.raw.toLocaleString()}}}}
+});
+
+// CTR % by campaign (sorted desc, horizontal)
+new Chart(document.getElementById('ctrCampaignChart'),{
+  type:'bar',
+  data:{
+    labels:['General NT','Trade Mark','Education','Succession','General SA','Personal Injury','General WA','General VIC','General QLD','General NSW','General ACT','General TAS'],
+    datasets:[{
+      label:'CTR %',
+      data:[1.79,1.59,1.36,0.98,0.97,0.83,0.56,0.40,0.25,0.12,0.00,0.00],
+      backgroundColor:['#7b82a0','#3b82f6','#3b82f6','#3b82f6','#7b82a0','#3b82f6','#7b82a0','#7b82a0','#7b82a0','#7b82a0','#7b82a0','#7b82a0'],
+      borderRadius:3
+    }]
+  },
+  options:{
+    indexAxis:'y',
+    responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.raw+'% CTR'}}},
+    scales:{
+      x:{grid:{color:gc},ticks:{callback:v=>v+'%',font:{size:9}}},
+      y:{grid:{color:gc},ticks:{font:{size:9}}}
+    }
+  }
+});
+
+// Campaign revenue (copy/link attributed)
+new Chart(document.getElementById('campaignRevChart'),{
+  type:'bar',
+  data:{
+    labels:['Succession\n(W&E)','General\nCampaign','Trade Mark\n& Patents','Personal\nInjury','Education\n/ Psych'],
+    datasets:[{label:'Revenue ($)',data:[3858,2941.86,2453.5,1757,560],backgroundColor:['#0fb8a0','#7b82a0','#3b82f6','#a855f7','#f97316'],borderRadius:4}]
+  },
+  options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.raw.toLocaleString()}}},scales:{x:{grid:{color:gc},ticks:{callback:v=>'$'+v.toLocaleString(),font:{size:9}}},y:{grid:{color:gc},ticks:{font:{size:9}}}}}
+});
+
+// Registrations by campaign
+new Chart(document.getElementById('campaignRegChart'),{
+  type:'bar',
+  data:{
+    labels:['Trade Mark','Succession','General','Personal\nInjury','Education'],
+    datasets:[{label:'Registrations',data:[19,16,9,7,5],backgroundColor:['#3b82f6','#0fb8a0','#7b82a0','#a855f7','#f97316'],borderRadius:4}]
+  },
+  options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{font:{size:9}}},y:{grid:{color:gc},ticks:{stepSize:5,font:{size:9}}}}}
+});
+
+// Revenue by day
+new Chart(document.getElementById('revDayChart'),{
+  type:'bar',
+  data:{
+    labels:['Mon 22','Tue 23','Wed 24','Thu 25','Fri 26','Sat 27','Sun 28'],
+    datasets:[
+      {label:'Revenue ($)',type:'bar',data:[1806,3417,3048.5,2668.86,294,273,63],backgroundColor:'#22c55e',borderRadius:4,yAxisID:'y'},
+      {label:'Registrations',type:'line',data:[8,15,22,7,1,2,1],borderColor:'#3b82f6',backgroundColor:'transparent',tension:0.3,pointRadius:4,borderWidth:2,yAxisID:'y1'}
+    ]
+  },
+  options:{responsive:true,plugins:{legend:{labels:{font:{size:9},boxWidth:10}}},scales:{x:{grid:{color:gc},ticks:{font:{size:9}}},y:{position:'left',grid:{color:gc},ticks:{callback:v=>'$'+v.toLocaleString(),font:{size:9}}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{font:{size:9}},min:0,max:25}}}
+});
+
+// Revenue by practice area
+new Chart(document.getElementById('practiceChart'),{
+  type:'bar',
+  data:{
+    labels:['Wills &\nEstates','Trade Mark\n/ IP','Personal\nSubscription','Personal Inj\n/ Workplace','Construction','Education','AI / Practice','Consumer','Ethics'],
+    datasets:[{label:'Revenue ($)',data:[3452,2271.5,2101.86,1225,752.5,560,514.5,406,287],backgroundColor:['#0fb8a0','#3b82f6','#7b82a0','#a855f7','#f97316','#eab308','#22c55e','#ef4444','#64748b'],borderRadius:4}]
+  },
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.raw.toLocaleString()}}},scales:{x:{grid:{color:gc},ticks:{font:{size:8},maxRotation:45}},y:{grid:{color:gc},ticks:{callback:v=>'$'+v.toLocaleString(),font:{size:9}}}}}
+});
+
+// Top seminars
+new Chart(document.getElementById('seminarChart'),{
+  type:'bar',
+  data:{
+    labels:['Wills & Estates\nEssentials','Personal\nSubscription','Personal Injury\nConference','Workplace Law\nConference','Conveyancing\nFundamentals','Trade Mark\nLitigation','Advertising\n(ACCC)','IP\nSymposium'],
+    datasets:[{label:'Revenue ($)',data:[2646,2101.86,556.5,556.5,505,353.5,294,294],backgroundColor:'#0fb8a0',borderRadius:4}]
+  },
+  options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.raw.toLocaleString()}}},scales:{x:{grid:{color:gc},ticks:{callback:v=>'$'+v.toLocaleString(),font:{size:9}}},y:{grid:{color:gc},ticks:{font:{size:9}}}}}
+});
+</script>
+</body>
+</html>
